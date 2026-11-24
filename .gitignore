@@ -1,0 +1,14 @@
+/data/raw/
+/data/processed/
+
+# Local Python environment and IDE settings
+/.venv/
+/.idea/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Local experiment outputs
+/outputs/
+/checkpoints/
+/runs/

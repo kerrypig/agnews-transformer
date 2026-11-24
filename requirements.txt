@@ -1,0 +1,8 @@
+# Python 3.12. Install the CUDA build of PyTorch first; see README.md.
+# torch==2.11.0 also accepts the installed 2.11.0+cu128 build.
+torch==2.11.0
+datasets==5.1.0
+scikit-learn==1.9.1
+numpy==2.5.4
+matplotlib==3.11.2
+tqdm==4.70.1
