@@ -4,6 +4,7 @@ from datasets import load_dataset_builder
 from datasets import get_dataset_split_names
 from datasets import get_dataset_config_names
 import html
+from sklearn.model_selection import train_test_split
 
 
 # ds_train = load_dataset("fancyzhx/ag_news", split="train")
@@ -99,8 +100,41 @@ def preprocess(ds, ds_test):
     ds = ds.filter(_keep_consistent_row)
     print("Conflicting text groups:", len(conflict_texts))
     print("Rows removed for label conflicts:", before - len(ds))
+
+
+    first_id = {}
+    for row in ds:
+        text = row["normalized"]
+        row_id = row["original_id"]
+        if text not in first_id or row_id < first_id[text]:
+            first_id[text] = row_id
+
+    def _is_first_row(row):
+        return row["original_id"] == first_id[row["normalized"]]
+
+    before = len(ds)
+    ds = ds.filter(_is_first_row)
+    print("Rows removed as same-label duplicates:", before - len(ds))
     return ds
 
 
-ds_train = preprocess(ds_train, ds_test)
+def data_split(cleaned_train):
+    train_positions, val_positions = train_test_split(
+        range(len(cleaned_train)),
+        test_size=0.10,
+        random_state=42,
+        shuffle=True,
+        stratify=list(cleaned_train["label"]),
+    )
+
+    train = cleaned_train.select(train_positions)
+    val = cleaned_train.select(val_positions)
+    return train, val
+
+
+cleaned_train = preprocess(ds_train, ds_test)
+ds_train, ds_val = data_split(cleaned_train)
+print("Train:", len(ds_train), "Validation:", len(ds_val), "Test:", len(ds_test))
+
+# ds_train = preprocess(ds_train, ds_test)
 # print(ds_train.to_dict())
