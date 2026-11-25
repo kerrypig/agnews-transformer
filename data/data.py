@@ -47,6 +47,7 @@ print(ds_train[:5])
 # ds_train = datasets.Dataset.from_dict(ds_train)
 
 def normalize(example):
+    # 转小写，html转义
     normalized = " ".join(
         html.unescape(str(example["text"])).lower().split()
     )
@@ -64,16 +65,19 @@ def preprocess(ds, ds_test):
     if "original_id" not in ds.column_names:
         ds = ds.map(_add_original_id, with_indices=True)
 
-    # filter 的判断函数返回 True 时保留该记录。
+    # filter 的判断函数返回 True 时保留该记录！！！！ 否则删掉喵
     ds = ds.filter(_notext)
     ds = ds.map(normalize)
     ds = ds.filter(_nonorm)
 
+    # 检查训练集和测试集的文本重叠
     test_texts = set()
     for example in ds_test:
         if example["text"] is not None:
             test_texts.add(normalize(example)["normalized"])
 
+    # 每次检查一条训练记录，train会被过滤掉 iff 整条规范化文本出现在test中
+    # 避免“开卷考试”的问题
     def _keep_train_row(example):
         return example["normalized"] not in test_texts
 
@@ -81,7 +85,7 @@ def preprocess(ds, ds_test):
     ds = ds.filter(_keep_train_row)
     print("Removed train/test overlaps:", before - len(ds))
 
-
+    # 把训练集中相同文本但标签不同的记录整组删掉
     labels_by_text = {}
     for row in ds:
         text = row["normalized"]
@@ -101,14 +105,16 @@ def preprocess(ds, ds_test):
     print("Conflicting text groups:", len(conflict_texts))
     print("Rows removed for label conflicts:", before - len(ds))
 
-
+    # 删掉同标签的重复记录，每组只保留原始顺序里的第一条
     first_id = {}
+    # 这个是记录每一条文本最早的原始行号
     for row in ds:
         text = row["normalized"]
         row_id = row["original_id"]
         if text not in first_id or row_id < first_id[text]:
             first_id[text] = row_id
 
+    # 过滤重复
     def _is_first_row(row):
         return row["original_id"] == first_id[row["normalized"]]
 
@@ -118,9 +124,12 @@ def preprocess(ds, ds_test):
     return ds
 
 
+# 90% 训练集和 10% 验证集（默认设置）
+# 做实验的时候想要更改在这里改就行了uwu
 def data_split(cleaned_train):
     train_positions, val_positions = train_test_split(
         range(len(cleaned_train)),
+        # original_id 会自动保留
         test_size=0.10,
         random_state=42,
         shuffle=True,
