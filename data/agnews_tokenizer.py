@@ -15,7 +15,9 @@ def build_vocab(text):
     # TODO 建立词表，输出Token→ID的字典
     # <PAD> 编号0，<UNK>编号1
     # 长度共20000
+    raise NotImplementedError("TODO: build_vocab")
 
 def encode_text(text, vocab):
 
     # TODO 把一条文本转化为ID
+    raise NotImplementedError("TODO: encode_text")
