@@ -7,6 +7,7 @@ from torch import nn
 #
 # 整体流程如下：
 # 1. 把每个token ID映射成128维向量，同时标记哪些位置是 PAD
+# TODO @SHEN tokenID在另一个分支 data-inputs内实现，你来实现后提交pr合并到这个分支然后训练
 # 2. 给向量加上固定正弦位置编码，再做输入dropout
 # 3. 经过两层双向Transformer Encoder每层4个注意力头，ffn 128 → 512 → 128
 # 4. 对每条新闻的有效位置取平均，再用线性层输出四类分数
@@ -58,6 +59,11 @@ class EncoderBlock(nn.Module):
         h2 = self.add2(h, self.ffn(h))
         return h2
 
+# x, valid_mask = None, True
+# encoder1 = EncoderBlock(input_size = 128, hidden_size = 512, output_size = 128)
+# encoder2 = EncoderBlock(input_size = 128, hidden_size = 512, output_size = 128)
+# out = encoder2.forward(encoder1.forward(x, valid_mask), valid_mask)
+
 
 class classifier(nn.Module):
     def __init__(self, input_size = 128, hidden_size = 512, output_size = 128):
@@ -89,6 +95,7 @@ class classifier(nn.Module):
     def sin_PositionalEncoding(self):
         max_len = 128
 
+        # TODO @SHEN 写一个不旋转的sin位置编码function，forward需要用
         position = torch.arange(max_len,dtype=torch.float32)
 
         # 增加一个维度，使运算成立(128,) -> (128, 1)
@@ -97,13 +104,10 @@ class classifier(nn.Module):
         even_dims = torch.arange(0, self.input_size, 2, dtype=torch.float32)
         angles = position / (10000 ** (even_dims / self.input_size))
 
-        pe = torch.zeros(max_len, self.input_size)
-        pe[:, 0::2] = torch.sin(angles)
-        pe[:, 1::2] = torch.cos(angles)
-        return pe
 
 
     def forward(self, token_id):
+        # TODO @SHEN token ID → 词嵌入 + 位置编码 → dropout → EncoderBlock 1 → EncoderBlock 2 → 有效词元取平均 → Linear(128, 4)
         # token_id: (B, T)
         # valid_mask = True
         valid_mask = token_id != 0
@@ -122,9 +126,7 @@ class classifier(nn.Module):
         x = self.encoder2(x, valid_mask)
 
 
-
-
-
+# TODO @SHEN 把新闻数据接进来，然后写训练入口开始训练
 
 
 
