@@ -58,17 +58,21 @@ class classifier(nn.Module):
     def __init__(self, input_size = 128, hidden_size = 512, output_size = 128):
         super(classifier, self).__init__()
         self.encoder1 = EncoderBlock(input_size = input_size, hidden_size = hidden_size, output_size = output_size)
-        self.encoder2 = EncoderBlock(input_size = hidden_size, hidden_size = hidden_size, output_size = output_size)
+        self.encoder2 = EncoderBlock(input_size = input_size, hidden_size = hidden_size, output_size = output_size)
         self.input_size = input_size
         self.output_size = output_size
         self.hidden_size = hidden_size
+
+        self.embb = nn.Embedding(num_embeddings=20000, embedding_dim=self.input_size, padding_idx=0)
+        self.linear = nn.Linear(in_features= self.input_size, out_features= 4)
+        self.dropout = nn.Dropout(0.1)
 
     def sin_PositionalEncoding(self):
         max_len = 128
 
         position = torch.arange(max_len,dtype=torch.float32)
         even_dims = torch.arange(0, self.input_size, 2, dtype=torch.float32)
-        angles = position / (10000 ** (even_dims / self.input_size))
+        angles = position.unsqueeze(1) / (10000 ** (even_dims / self.input_size))
 
         pe = torch.zeros(max_len, self.input_size)
         pe[:, 0::2] = torch.sin(angles)
@@ -77,20 +81,27 @@ class classifier(nn.Module):
 
 
     def forward(self, token_id):
+        # token ID → 词嵌入 + 位置编码 → dropout → EncoderBlock 1 → EncoderBlock 2 → 有效词元取平均 → Linear(128, 4)
         # token_id: (B, T)
         # valid_mask = True
         valid_mask = token_id != 0
-        token_id = nn.Embedding(num_embeddings=20000, embedding_dim=self.input_size, padding_idx=0)(token_id)
-        token_id = token_id + self.sin_PositionalEncoding()[:token_id.shape[0]]
-        token_id = nn.Dropout(p=0.1)(token_id)
+        token_id = self.embb(token_id)
+        token_id = token_id + self.sin_PositionalEncoding()[:token_id.shape[1]]
+        token_id = self.dropout(token_id)
 
         x = self.encoder1(token_id, valid_mask)
         x = self.encoder2(x, valid_mask)
 
 #         有效token取平均
+        x = x.masked_fill(~valid_mask.unsqueeze(-1), 0.0)
+        token_sum = x.sum(dim=1)
+        token_count = valid_mask.sum(dim=1,keepdim=True)
+        pooled = token_sum / token_count
 
+        pooled = self.linear(pooled)
+        return pooled
 
-
+# TODO 把新闻数据接进来，然后写训练入口开始训练
 
 
 
