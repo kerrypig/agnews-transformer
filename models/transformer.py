@@ -34,31 +34,54 @@ class AddNorm(nn.Module):
 
 class EncoderBlock(nn.Module):
 
-    # 这里改一下 改完了
+    # 改完了
     def __init__(self, input_size = 128, hidden_size = 512, output_size = 128, dropout = 0.1):
         super(EncoderBlock, self).__init__()
-        self.attention = nn.MultiheadAttention(embed_dim = input_size, num_heads = 4, dropout = dropout, batch_first = True)
-        self.add1 = AddNorm(normalized_shape = input_size, dropout = dropout)
-        self.ffn = PositionWiseFFN(input_size = input_size, hidden_size = hidden_size, output_size = output_size)
-        self.add2 = AddNorm(normalized_shape = output_size, dropout = dropout)
+        self.attention = nn.MultiheadAttention(embed_dim = input_size,
+                                               num_heads = 4,
+                                               dropout = dropout,
+                                               batch_first = True)
+
+        self.add1 = AddNorm(normalized_shape = input_size,
+                            dropout = dropout)
+
+        self.ffn = PositionWiseFFN(input_size = input_size,
+                                   hidden_size = hidden_size,
+                                   output_size = output_size)
+
+        self.add2 = AddNorm(normalized_shape = output_size,
+                            dropout = dropout)
     def forward(self, x, valid_mask):
-        attention_output, w = self.attention(x, x, x, ~valid_mask)
+        attention_output, w = self.attention(x, x, x, key_padding_mask=~valid_mask)
+
         h = self.add1(x, attention_output)
         h2 = self.add2(h, self.ffn(h))
         return h2
-
-# TODO 创建两个EncoderBlock把第一层的输出传给第二层
-# x, valid_mask = None, True
-# encoder1 = EncoderBlock(input_size = 128, hidden_size = 512, output_size = 128)
-# encoder2 = EncoderBlock(input_size = 128, hidden_size = 512, output_size = 128)
-# out = encoder2.forward(encoder1.forward(x, valid_mask), valid_mask)
 
 
 class classifier(nn.Module):
     def __init__(self, input_size = 128, hidden_size = 512, output_size = 128):
         super(classifier, self).__init__()
-        self.encoder1 = EncoderBlock(input_size = input_size, hidden_size = hidden_size, output_size = output_size)
-        self.encoder2 = EncoderBlock(input_size = hidden_size, hidden_size = hidden_size, output_size = output_size)
+        self.encoder1 = EncoderBlock(input_size = input_size,
+                                     hidden_size = hidden_size,
+                                     output_size = output_size)
+
+        # 将后面foward用到的参数提前声明，不用每次重新计算,减少冗余
+        # 改了input size = output_size
+        self.encoder2 = EncoderBlock(input_size = output_size,
+                                     hidden_size = hidden_size,
+                                     output_size = output_size)
+        # 添加了Embedding
+        self.embedding = nn.Embedding(num_embeddings=20000,
+                                      embedding_dim=self.input_size,
+                                      padding_idx=0)
+
+        # 移动dropout定义位置减少冗余
+        self.dropout = nn.Dropout(p=0.1)
+
+        # 保存固定位置编码，不参与训练且随模型移动到GPU
+        self.register_buffer("pe", self.sin_PositionalEncoding())
+
         self.input_size = input_size
         self.output_size = output_size
         self.hidden_size = hidden_size
@@ -67,6 +90,10 @@ class classifier(nn.Module):
         max_len = 128
 
         position = torch.arange(max_len,dtype=torch.float32)
+
+        # 增加一个维度，使运算成立(128,) -> (128, 1)
+        position = position.unsqueeze(1)
+
         even_dims = torch.arange(0, self.input_size, 2, dtype=torch.float32)
         angles = position / (10000 ** (even_dims / self.input_size))
 
@@ -80,14 +107,21 @@ class classifier(nn.Module):
         # token_id: (B, T)
         # valid_mask = True
         valid_mask = token_id != 0
-        token_id = nn.Embedding(num_embeddings=20000, embedding_dim=self.input_size, padding_idx=0)(token_id)
-        token_id = token_id + self.sin_PositionalEncoding()[:token_id.shape[0]]
-        token_id = nn.Dropout(p=0.1)(token_id)
+
+        # 使用已经初始化的 embedding (B, T) -> (B, T, 128)
+        token_id = self.embedding(token_id)
+
+        # 使用前面保存的 self.pe
+        # shape[1] 是 T，shape[0] 是 batch size
+        token_id = token_id + self.pe[:token_id.shape[1]]
+
+        # 使用已经初始化的 dropout
+        token_id = self.dropout(token_id)
 
         x = self.encoder1(token_id, valid_mask)
         x = self.encoder2(x, valid_mask)
 
-#         有效token取平均
+
 
 
 
