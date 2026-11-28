@@ -6,6 +6,8 @@ from data.agnews_tokenizer import tokenize
 
 from data.data import ds_train, ds_val, ds_test
 from sklearn.metrics import accuracy_score, f1_score
+from sklearn.metrics import confusion_matrix
+
 
 # 1. 把每条新闻切成词元，最多保留前128个
 # 1.1 调用data/agnews_tokenizer.py的tokenize()
@@ -40,19 +42,77 @@ print("Validation shape:", X_val.shape)
 print("Test shape:", X_test.shape)
 
 #逻辑回归
-model = LogisticRegression(
-    C=1.0,
-    solver="lbfgs",
-    max_iter=1000,
-    random_state=42
-)
-model.fit(X_train, train_label)
+# model = LogisticRegression(
+#     C=1.0,
+#     solver="lbfgs",
+#     max_iter=1000,
+#     random_state=42
+# )
+# model.fit(X_train, train_label)
+#
+# #用validation set去预测新闻类别
+# val_pred = model.predict(X_val)
+#
+# val_acc = accuracy_score(val_label, val_pred)
+# val_f1 = f1_score(val_label, val_pred, average="macro")
+#
+# print("Validation Accuracy:", val_acc)
+# print("Validation Macro-F1:", val_f1)
+best_acc = 0
+best_model = None
+best_c = 0.1
 
-#用validation set去预测新闻类别
-val_pred = model.predict(X_val)
+c_list = [0.1, 0.3, 1.0, 3.0, 10.0]
+for c in c_list:
+    model = LogisticRegression(
+        C=c,
+        solver="lbfgs",
+        max_iter=1000,
+        random_state=42
+    )
+    model.fit(X_train, train_label)
 
-val_acc = accuracy_score(val_label, val_pred)
-val_f1 = f1_score(val_label, val_pred, average="macro")
+    # 用validation set去预测新闻类别
+    val_pred = model.predict(X_val)
 
-print("Validation Accuracy:", val_acc)
-print("Validation Macro-F1:", val_f1)
+    val_acc = accuracy_score(val_label, val_pred)
+    val_f1 = f1_score(val_label, val_pred, average="macro")
+
+    if val_acc > best_acc:
+        best_acc = val_acc
+        best_model = model
+        best_c = c
+
+
+
+    print(f"------------ C value: {c} ------------")
+    print(f"Validation Accuracy: {val_acc}")
+    print(f"Validation Macro-F1: {val_f1}")
+    # print(f"Confusion Matrix:\n{cm}")
+
+
+
+print(f"----------------------------------\n Best C: {best_c}, acc = {best_acc}")
+test_pred = best_model.predict(X_test)
+test_acc = accuracy_score(test_label, test_pred)
+test_f1 = f1_score(test_label, test_pred, average="macro")
+test_cm = confusion_matrix(test_label, test_pred)
+print(f"----------------------------------\n TEST ACC: {test_acc}, TEST F1: {test_f1}")
+print(f"TEST CM:\n{test_cm}")
+
+
+
+# VALID:
+# ----------------------------------
+#  Best C: 3.0, acc = 0.9244700383909197
+#
+# TEST:
+# ----------------------------------
+#  TEST ACC: 0.9234210526315789, TEST F1: 0.9233103379044054
+#  TEST CM:
+# [[1750   40   65   45]
+#  [  18 1860   10   12]
+#  [  54   15 1693  138]
+#  [  48   20  117 1715]]
+
+# TODO 找出几个用同一下标 i 对齐 test_text[i]、`test_label[i]` 和 test_pred[i]，从混淆矩阵中常见的错误类别组合挑一条，再找一条同真实类别、预测正确的新闻作对照
