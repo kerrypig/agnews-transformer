@@ -68,6 +68,12 @@ class EncoderBlock(nn.Module):
 class classifier(nn.Module):
     def __init__(self, input_size = 128, hidden_size = 512, output_size = 128):
         super(classifier, self).__init__()
+
+        # 提前定义维度
+        self.input_size = input_size
+        self.output_size = output_size
+        self.hidden_size = hidden_size
+
         self.encoder1 = EncoderBlock(input_size = input_size,
                                      hidden_size = hidden_size,
                                      output_size = output_size)
@@ -96,6 +102,7 @@ class classifier(nn.Module):
         max_len = 128
 
         # TODO @SHEN 写一个不旋转的sin位置编码function，forward需要用
+        # 固定 sin/cos 位置编码
         position = torch.arange(max_len,dtype=torch.float32)
 
         # 增加一个维度，使运算成立(128,) -> (128, 1)
