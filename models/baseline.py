@@ -116,3 +116,34 @@ print(f"TEST CM:\n{test_cm}")
 #  [  48   20  117 1715]]
 
 # TODO 找出几个用同一下标 i 对齐 test_text[i]、`test_label[i]` 和 test_pred[i]，从混淆矩阵中常见的错误类别组合挑一条，再找一条同真实类别、预测正确的新闻作对照
+
+# 解释error
+class_names = ["World", "Sports", "Business", "Sci/Tech"]
+
+error_pairs = [(2, 3), (3, 2), (0, 2)]
+
+for true_label, pred_label in error_pairs:
+
+    print("\n==============================")
+    print("True:", class_names[true_label])
+    print("Predicted:", class_names[pred_label])
+
+    # 找一条预测错误的新闻
+    for i in range(len(test_text)):
+        if test_label[i] == true_label and test_pred[i] == pred_label:
+            print("\nIncorrect Example:")
+            print("Index:", i)
+            print("Text:", test_text[i])
+            print("True Label:", class_names[test_label[i]])
+            print("Predicted Label:", class_names[test_pred[i]])
+            break
+
+    # 找一条同类别预测正确的新闻
+    for i in range(len(test_text)):
+        if test_label[i] == true_label and test_pred[i] == true_label:
+            print("\nCorrect Example:")
+            print("Index:", i)
+            print("Text:", test_text[i])
+            print("True Label:", class_names[test_label[i]])
+            print("Predicted Label:", class_names[test_pred[i]])
+            break
