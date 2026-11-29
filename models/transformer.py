@@ -7,7 +7,7 @@ from torch import nn
 #
 # 整体流程如下：
 # 1. 把每个token ID映射成128维向量，同时标记哪些位置是 PAD
-# TODO @SHEN tokenID在另一个分支 data-inputs内实现，你来实现后提交pr合并到这个分支然后训练
+
 # 2. 给向量加上固定正弦位置编码，再做输入dropout
 # 3. 经过两层双向Transformer Encoder每层4个注意力头，ffn 128 → 512 → 128
 # 4. 对每条新闻的有效位置取平均，再用线性层输出四类分数
@@ -93,29 +93,40 @@ class classifier(nn.Module):
 
         # 保存固定位置编码，不参与训练且随模型移动到GPU
         self.register_buffer("pe", self.sin_PositionalEncoding())
+        # 添加最后的分类层
+        self.linear = nn.Linear(self.output_size, 4)
 
         self.input_size = input_size
         self.output_size = output_size
         self.hidden_size = hidden_size
 
+
+    # TODO @SHEN 写一个不旋转的sin位置编码function，forward需要用 => 已完成
     def sin_PositionalEncoding(self):
         max_len = 128
 
-        # TODO @SHEN 写一个不旋转的sin位置编码function，forward需要用
         # 固定 sin/cos 位置编码
-        position = torch.arange(max_len,dtype=torch.float32)
-
+        position = torch.arange(max_len, dtype=torch.float32)
         # 增加一个维度，使运算成立(128,) -> (128, 1)
         position = position.unsqueeze(1)
 
         even_dims = torch.arange(0, self.input_size, 2, dtype=torch.float32)
         angles = position / (10000 ** (even_dims / self.input_size))
 
+        # 生成固定的sin/cos位置编码
+        pe = torch.zeros(max_len, self.input_size)
+        pe[:, 0::2] = torch.sin(angles)
+        pe[:, 1::2] = torch.cos(angles)
+
+        return pe
+
 
 
     def forward(self, token_id):
         # TODO @SHEN token ID → 词嵌入 + 位置编码 → dropout → EncoderBlock 1 → EncoderBlock 2 → 有效词元取平均 → Linear(128, 4)
+        # TODO ↑ 基本完成
         # token_id: (B, T)
+        # shape[1] 是 T，shape[0] 是 batch size
         # valid_mask = True
         valid_mask = token_id != 0
 
@@ -123,7 +134,6 @@ class classifier(nn.Module):
         token_id = self.embedding(token_id)
 
         # 使用前面保存的 self.pe
-        # shape[1] 是 T，shape[0] 是 batch size
         token_id = token_id + self.pe[:token_id.shape[1]]
 
         # 使用已经初始化的 dropout
@@ -132,7 +142,21 @@ class classifier(nn.Module):
         x = self.encoder1(token_id, valid_mask)
         x = self.encoder2(x, valid_mask)
 
+        # 清空无效token的特征
+        mask = valid_mask.unsqueeze(-1)
+        x = x * mask
+        # 然后对有效token取平均
+        token_sum = x.sum(dim=1)
+        token_count = mask.sum(dim=1)
+        x = token_sum / token_count.clamp(min=1)
 
+        # 输出四个类别的分数
+        x = self.linear(x)
+        return x
+
+
+
+# TODO @SHEN tokenID在另一个分支 data-inputs内实现，你来实现后提交pr合并到这个分支然后训练
 # TODO @SHEN 把新闻数据接进来，然后写训练入口开始训练
 
 
