@@ -5,8 +5,7 @@ from datasets import get_dataset_split_names
 from datasets import get_dataset_config_names
 import html
 from sklearn.model_selection import train_test_split
-from agnews_tokenizer import build_vocab
-from agnews_tokenizer import collatc_fn
+from data.agnews_tokenizer import build_vocab, collatc_fn
 from torch.utils.data import DataLoader
 
 
@@ -143,6 +142,10 @@ def data_split(cleaned_train):
     train = cleaned_train.select(train_positions)
     val = cleaned_train.select(val_positions)
     return train, val
+
+
+def getData():
+    cleaned_train = preprocess(ds_train, ds_test)
 
 
 cleaned_train = preprocess(ds_train, ds_test)
