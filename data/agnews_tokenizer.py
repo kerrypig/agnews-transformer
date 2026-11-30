@@ -1,7 +1,10 @@
 import html
 import re
+from cProfile import label
 # 用来统计词频
 from collections import Counter
+import torch
+from torch.utils.data import DataLoader
 
 # 把一句话 拆成一个个不同的词 分词
 
@@ -48,4 +51,18 @@ def encode_text(text, vocab):
     return token_ids
 
 # TODO @SHEN tokenID在另一个分支 data-inputs内实现，你来实现后提交pr合并到这个分支然后训练
+
+def collatc_fn(eachBatch, vocab):
+    print(eachBatch)
+    ids = []
+    labels = eachBatch["label"]
+    for text in eachBatch["text"]:
+        print(text[:20])
+        token_ids = encode_text(text, vocab)
+        ids.append(torch.LongTensor(token_ids))
+
+
+    return torch.nn.utils.rnn.pad_sequence(ids, batch_first=True, padding_value=0), torch.tensor(labels,dtype=torch.long)
+
+
 
