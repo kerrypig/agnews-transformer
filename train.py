@@ -50,6 +50,34 @@ def transformer_train(lr=0.1):
         model.train()
         loss = train_one_epoch(device, model, loss_fn, optimizer, train_loader, epoch)
         print(f"loss = {loss}")
+        # loss = 0.44338464736938477
+        # -------- Current
+        # EPOCH: 1 - -------
+        # loss = 0.3091171979904175
+        # -------- Current
+        # EPOCH: 2 - -------
+        # loss = 0.2536308765411377
+        # -------- Current
+        # EPOCH: 3 - -------
+        # loss = 0.3003906011581421
+        # -------- Current
+        # EPOCH: 4 - -------
+        # loss = 0.20502939820289612
+        # -------- Current
+        # EPOCH: 5 - -------
+        # loss = 0.20463670790195465
+        # -------- Current
+        # EPOCH: 6 - -------
+        # loss = 0.27475178241729736
+        # -------- Current
+        # EPOCH: 7 - -------
+        # loss = 0.11253803968429565
+        # -------- Current
+        # EPOCH: 8 - -------
+        # loss = 0.1805541068315506
+        # -------- Current
+        # EPOCH: 9 - -------
+        # loss = 0.1606205403804779
         model.eval()
 
 
