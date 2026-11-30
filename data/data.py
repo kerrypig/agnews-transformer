@@ -5,6 +5,10 @@ from datasets import get_dataset_split_names
 from datasets import get_dataset_config_names
 import html
 from sklearn.model_selection import train_test_split
+from agnews_tokenizer import build_vocab
+from agnews_tokenizer import collatc_fn
+from torch.utils.data import DataLoader
+
 
 
 # ds_train = load_dataset("fancyzhx/ag_news", split="train")
@@ -144,6 +148,10 @@ def data_split(cleaned_train):
 cleaned_train = preprocess(ds_train, ds_test)
 ds_train, ds_val = data_split(cleaned_train)
 print("Train:", len(ds_train), "Validation:", len(ds_val), "Test:", len(ds_test))
-
+train_vocab = build_vocab(ds_train["text"])
+train_loader = DataLoader(ds_train, batch_size=32, shuffle=True)
+# print(next(iter(train_loader)))
+token_ids, labels = collatc_fn(next(iter(train_loader)),train_vocab)
+print(f"id shape :{token_ids.shape}, labels shape :{labels.shape}")
 # ds_train = preprocess(ds_train, ds_test)
 # print(ds_train.to_dict())
