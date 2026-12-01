@@ -8,14 +8,13 @@ import torch
 from models.transformer import classifier
 from torch import nn
 from torch.optim import Adam
-from data.data import ds_train, ds_val, ds_test
+from data.data import getData
 from data.agnews_tokenizer import collatc_fn, build_vocab
 import csv
 from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import json
-
 
 
 def train_one_epoch(device, model, loss_fn, optimizer, loader, epoch, vocab):
@@ -70,20 +69,32 @@ def evaluate_one_epoch(device, model, loss_fn, valloader, epoch, vocab):
 
 
 
-def transformer_train(lr=0.1):
+def transformer_train(lr=0.001):
+
+    ds_train, ds_val, ds_test = getData()
+
+    device = torch.device(
+        "cuda" if torch.cuda.is_available() else "cpu"
+    )
+
+    print("Training device:", device)
+
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = classifier().to(device)
     loss_fn = nn.CrossEntropyLoss()
     optimizer = Adam(model.parameters(), lr=lr)
-    train_loader = DataLoader(ds_train, batch_size=512, shuffle=True)
-    val_loader = DataLoader(ds_val, batch_size=512, shuffle=False)
+
+    train_loader = DataLoader(ds_train, batch_size=2048, shuffle=True)
+
+    val_loader = DataLoader(ds_val, batch_size=2048, shuffle=False)
+
     vocab = build_vocab(ds_train["text"])
     best_acc = -1
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
 
 
 
-    EPOCHS = 10
+    EPOCHS = 500
 
     settings = {
         "optimizer": type(optimizer).__name__,
@@ -98,6 +109,12 @@ def transformer_train(lr=0.1):
     config_path = Path(f"results/config_{timestamp}.json")
     with config_path.open("w", encoding="utf-8") as file:
         json.dump(settings, file, indent=2)
+
+    metrics_path = Path(f"results/metrics_{timestamp}.csv")
+    with metrics_path.open("w", newline="", encoding="utf-8") as file:
+        csv.writer(file).writerow(
+            ["epoch", "train_loss", "val_loss", "train_acc", "val_acc"]
+        )
 
     for epoch in range(EPOCHS):
         print(f"-------- Current EPOCH: {epoch} --------")
@@ -141,13 +158,12 @@ def transformer_train(lr=0.1):
 
         if valacc > best_acc:
             best_acc = valacc
-            model_path = f'results/model_{timestamp}_{epoch}'
+            model_path = f'results/model_{timestamp}'
             torch.save(model.state_dict(), model_path)
 
-            metrics_path = Path(f"results/metrics_{timestamp}.csv")
-            with metrics_path.open("w", newline="", encoding="utf-8") as file:
+            with metrics_path.open("a", newline="", encoding="utf-8") as file:
                 csv.writer(file).writerow(
-                    ["epoch", "train_loss", "val_loss", "train_acc", "val_acc"]
+                    [epoch, trainloss, valloss, trainacc, valacc]
                 )
 
 

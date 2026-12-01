@@ -31,9 +31,10 @@ from torch.utils.data import DataLoader
 # print(configs)
 # ['default']
 
-ds_train = load_dataset("fancyzhx/ag_news", split="train")
-ds_test = load_dataset("fancyzhx/ag_news", split="test")
-print(ds_train[:5])
+#修改
+# ds_train = load_dataset("fancyzhx/ag_news", split="train")
+# ds_test = load_dataset("fancyzhx/ag_news", split="test")
+# print(ds_train[:5])
 
 # ds_train = {
 #     "text": [
@@ -145,16 +146,26 @@ def data_split(cleaned_train):
 
 
 def getData():
+    ds_train = load_dataset("fancyzhx/ag_news", split="train")
+    ds_test = load_dataset("fancyzhx/ag_news", split="test")
+
     cleaned_train = preprocess(ds_train, ds_test)
+    ds_train, ds_val = data_split(cleaned_train)
 
+    print("Train:", len(ds_train),
+          "Validation:", len(ds_val),
+          "Test:", len(ds_test))
 
-cleaned_train = preprocess(ds_train, ds_test)
-ds_train, ds_val = data_split(cleaned_train)
-print("Train:", len(ds_train), "Validation:", len(ds_val), "Test:", len(ds_test))
-train_vocab = build_vocab(ds_train["text"])
-train_loader = DataLoader(ds_train, batch_size=32, shuffle=True)
-# print(next(iter(train_loader)))
-token_ids, labels = collatc_fn(next(iter(train_loader)),train_vocab)
-print(f"id shape :{token_ids.shape}, labels shape :{labels.shape}")
-# ds_train = preprocess(ds_train, ds_test)
-# print(ds_train.to_dict())
+    return ds_train, ds_val, ds_test
+
+#
+# cleaned_train = preprocess(ds_train, ds_test)
+# ds_train, ds_val = data_split(cleaned_train)
+# print("Train:", len(ds_train), "Validation:", len(ds_val), "Test:", len(ds_test))
+# train_vocab = build_vocab(ds_train["text"])
+# train_loader = DataLoader(ds_train, batch_size=32, shuffle=True)
+# # print(next(iter(train_loader)))
+# token_ids, labels = collatc_fn(next(iter(train_loader)),train_vocab)
+# print(f"id shape :{token_ids.shape}, labels shape :{labels.shape}")
+# # ds_train = preprocess(ds_train, ds_test)
+# # print(ds_train.to_dict())
