@@ -8,6 +8,9 @@ import torch
 from models.transformer import classifier
 from torch import nn
 from torch.optim import Adam
+from torch.optim import lr_scheduler
+from torch.optim import AdamW
+import pytorch_warmup as warmup
 from data.data import getData
 from data.agnews_tokenizer import collatc_fn, build_vocab
 import csv
@@ -82,7 +85,7 @@ def transformer_train(lr=0.001):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = classifier().to(device)
     loss_fn = nn.CrossEntropyLoss()
-    optimizer = Adam(model.parameters(), lr=lr)
+    optimizer = AdamW(model.parameters(), lr=lr)
 
     train_loader = DataLoader(ds_train, batch_size=2048, shuffle=True)
 
@@ -90,9 +93,12 @@ def transformer_train(lr=0.001):
 
     vocab = build_vocab(ds_train["text"])
     best_acc = -1
+    min_val_loss = 1000
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
 
-
+    # lrs = lr_scheduler.CosineAnnealingWarmRestarts(optimizer, T_0=10, T_mult=1)
+    nolow_epoch = 0
+    pre_val_loss = 100
 
     EPOCHS = 500
 
@@ -155,16 +161,24 @@ def transformer_train(lr=0.001):
 
         print(f"EPOCH {epoch} SUMMARY: train loss={trainloss} validation accuracy={valacc} validation loss={valloss} best acc={best_acc}")
 
+        with metrics_path.open("a", newline="", encoding="utf-8") as file:
+            csv.writer(file).writerow(
+                [epoch, trainloss, valloss, trainacc, valacc]
+            )
 
         if valacc > best_acc:
             best_acc = valacc
             model_path = f'results/model_{timestamp}'
             torch.save(model.state_dict(), model_path)
 
-            with metrics_path.open("a", newline="", encoding="utf-8") as file:
-                csv.writer(file).writerow(
-                    [epoch, trainloss, valloss, trainacc, valacc]
-                )
+        # if abs(valloss - pre_val_loss) < 0.001:
+        #     nolow_epoch += 1
+        #     if epoch >=100 and nolow_epoch >= 10:
+        #         print(f"Early Stopping------ epoch:{epoch} val_loss:{valloss}")
+        #         break
+        # else:
+        #     nolow_epoch =0
+        # pre_val_loss = valloss
 
 
 
