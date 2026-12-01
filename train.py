@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from torch.utils.data import DataLoader
 
 import models.transformer
@@ -8,14 +10,22 @@ from torch import nn
 from torch.optim import Adam
 from data.data import ds_train, ds_val, ds_test
 from data.agnews_tokenizer import collatc_fn, build_vocab
+import csv
+from pathlib import Path
+import matplotlib.pyplot as plt
+import numpy as np
+import json
 
 
 
-def train_one_epoch(device, model, loss_fn, optimizer, loader, epoch):
+def train_one_epoch(device, model, loss_fn, optimizer, loader, epoch, vocab):
     model.train()
-    vocab = build_vocab(ds_train["text"])
+    # vocab = build_vocab(ds_train["text"])
     batch_n = 0
-    losslast = 0
+    losssum = 0
+    sample_size = 0
+    correct = 0
+
     for batch in loader:
         batch_n += 1
         token_ids, labels = collatc_fn(batch, vocab)
@@ -25,13 +35,38 @@ def train_one_epoch(device, model, loss_fn, optimizer, loader, epoch):
 
         optimizer.zero_grad()
         pred = model(token_ids)
+        correct += (pred.argmax(dim=1) == labels).sum().item()
+
         loss = loss_fn(pred, labels)
         loss.backward()
         optimizer.step()
-        losslast = loss
-    return losslast
+        losssum += loss.item() * labels.numel()
+        sample_size += labels.numel()
+        if batch_n % 1000 == 0:
+            print(f"epoch:{epoch}, step: {batch_n},loss:{loss}")
+    return losssum / sample_size, correct / sample_size
 
-
+def evaluate_one_epoch(device, model, loss_fn, valloader, epoch, vocab):
+    model.eval()
+    losssum = 0
+    batch_n = 0
+    correct = 0
+    sample_size = 0
+    with torch.no_grad():
+        for batch in valloader:
+            token_ids, labels = collatc_fn(batch, vocab)
+            token_ids = token_ids.to(device)
+            labels = labels.to(device)
+            pred = model(token_ids)
+            correct += (pred.argmax(dim=1) == labels).sum().item()
+            # correct += 1 if pred.argmax(dim = 1) == labels
+            loss = loss_fn(pred, labels)
+            losssum += loss.item() * labels.numel()
+            batch_n += 1
+            sample_size += labels.numel()
+    avg_loss = losssum / sample_size
+    acc = correct / sample_size
+    return avg_loss, acc
 
 
 
@@ -41,15 +76,36 @@ def transformer_train(lr=0.1):
     loss_fn = nn.CrossEntropyLoss()
     optimizer = Adam(model.parameters(), lr=lr)
     train_loader = DataLoader(ds_train, batch_size=512, shuffle=True)
+    val_loader = DataLoader(ds_val, batch_size=512, shuffle=False)
+    vocab = build_vocab(ds_train["text"])
+    best_acc = -1
+    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+
+
 
     EPOCHS = 10
+
+    settings = {
+        "optimizer": type(optimizer).__name__,
+        "learning_rate": optimizer.param_groups[0]["lr"],
+        "batch_size": train_loader.batch_size,
+        "dropout": model.dropout.p,
+        "max_epochs": EPOCHS,
+        "device": str(device),
+        "split_seed": 42,
+    }
+
+    config_path = Path(f"results/config_{timestamp}.json")
+    with config_path.open("w", encoding="utf-8") as file:
+        json.dump(settings, file, indent=2)
+
     for epoch in range(EPOCHS):
         print(f"-------- Current EPOCH: {epoch} --------")
 
 
         model.train()
-        loss = train_one_epoch(device, model, loss_fn, optimizer, train_loader, epoch)
-        print(f"loss = {loss}")
+        trainloss, trainacc = train_one_epoch(device, model, loss_fn, optimizer, train_loader, epoch, vocab)
+        # print(f"Epoch {epoch} overall loss: {loss}")
         # loss = 0.44338464736938477
         # -------- Current
         # EPOCH: 1 - -------
@@ -78,8 +134,25 @@ def transformer_train(lr=0.1):
         # -------- Current
         # EPOCH: 9 - -------
         # loss = 0.1606205403804779
-        model.eval()
+        valloss, valacc = evaluate_one_epoch(device, model, loss_fn, val_loader, epoch, vocab)
+
+        print(f"EPOCH {epoch} SUMMARY: train loss={trainloss} validation accuracy={valacc} validation loss={valloss} best acc={best_acc}")
+
+
+        if valacc > best_acc:
+            best_acc = valacc
+            model_path = f'results/model_{timestamp}_{epoch}'
+            torch.save(model.state_dict(), model_path)
+
+            metrics_path = Path(f"results/metrics_{timestamp}.csv")
+            with metrics_path.open("w", newline="", encoding="utf-8") as file:
+                csv.writer(file).writerow(
+                    ["epoch", "train_loss", "val_loss", "train_acc", "val_acc"]
+                )
+
 
 
 if __name__ == '__main__':
+    # $log = "logs/train-$(Get-Date -Format 'yyyyMMdd-HHmmss').log"
+    # python -u train.py 2>&1 | Tee-Object -FilePath $log
     transformer_train()
