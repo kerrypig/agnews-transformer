@@ -87,9 +87,9 @@ def transformer_train(lr=0.001, train_seed=0):
     loss_fn = nn.CrossEntropyLoss()
     optimizer = Adam(model.parameters(), lr=lr)
 
-    train_loader = DataLoader(ds_train, batch_size=512, shuffle=True, generator=torch.Generator().manual_seed(train_seed))
+    train_loader = DataLoader(ds_train, batch_size=2048, shuffle=True, generator=torch.Generator().manual_seed(train_seed))
 
-    val_loader = DataLoader(ds_val, batch_size=512, shuffle=False)
+    val_loader = DataLoader(ds_val, batch_size=2048, shuffle=False)
 
     vocab = build_vocab(ds_train["text"])
     best_acc = -1
