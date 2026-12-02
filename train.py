@@ -10,7 +10,6 @@ from torch import nn
 from torch.optim import Adam
 from torch.optim import lr_scheduler
 from torch.optim import AdamW
-import pytorch_warmup as warmup
 from data.data import getData
 from data.agnews_tokenizer import collatc_fn, build_vocab
 import csv
@@ -72,7 +71,7 @@ def evaluate_one_epoch(device, model, loss_fn, valloader, epoch, vocab):
 
 
 
-def transformer_train(lr=0.001):
+def transformer_train(lr=0.001, train_seed=0):
 
     ds_train, ds_val, ds_test = getData()
 
@@ -83,22 +82,27 @@ def transformer_train(lr=0.001):
     print("Training device:", device)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    torch.manual_seed(train_seed)
     model = classifier().to(device)
     loss_fn = nn.CrossEntropyLoss()
-    optimizer = AdamW(model.parameters(), lr=lr)
+    optimizer = Adam(model.parameters(), lr=lr)
 
-    train_loader = DataLoader(ds_train, batch_size=2048, shuffle=True)
+    train_loader = DataLoader(ds_train, batch_size=512, shuffle=True, generator=torch.Generator().manual_seed(train_seed))
 
-    val_loader = DataLoader(ds_val, batch_size=2048, shuffle=False)
+    val_loader = DataLoader(ds_val, batch_size=512, shuffle=False)
 
     vocab = build_vocab(ds_train["text"])
     best_acc = -1
     min_val_loss = 1000
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+    model_path = f'results/model_{timestamp}'
 
     # lrs = lr_scheduler.CosineAnnealingWarmRestarts(optimizer, T_0=10, T_mult=1)
     nolow_epoch = 0
     pre_val_loss = 100
+    patience = 10
+    epochs_without_improvement = 0
+    best_epoch = 0
 
     EPOCHS = 500
 
@@ -110,6 +114,9 @@ def transformer_train(lr=0.001):
         "max_epochs": EPOCHS,
         "device": str(device),
         "split_seed": 42,
+        "train_seed": train_seed,
+        "patience": patience,
+        "early_stopping": True,
     }
 
     config_path = Path(f"results/config_{timestamp}.json")
@@ -128,35 +135,6 @@ def transformer_train(lr=0.001):
 
         model.train()
         trainloss, trainacc = train_one_epoch(device, model, loss_fn, optimizer, train_loader, epoch, vocab)
-        # print(f"Epoch {epoch} overall loss: {loss}")
-        # loss = 0.44338464736938477
-        # -------- Current
-        # EPOCH: 1 - -------
-        # loss = 0.3091171979904175
-        # -------- Current
-        # EPOCH: 2 - -------
-        # loss = 0.2536308765411377
-        # -------- Current
-        # EPOCH: 3 - -------
-        # loss = 0.3003906011581421
-        # -------- Current
-        # EPOCH: 4 - -------
-        # loss = 0.20502939820289612
-        # -------- Current
-        # EPOCH: 5 - -------
-        # loss = 0.20463670790195465
-        # -------- Current
-        # EPOCH: 6 - -------
-        # loss = 0.27475178241729736
-        # -------- Current
-        # EPOCH: 7 - -------
-        # loss = 0.11253803968429565
-        # -------- Current
-        # EPOCH: 8 - -------
-        # loss = 0.1805541068315506
-        # -------- Current
-        # EPOCH: 9 - -------
-        # loss = 0.1606205403804779
         valloss, valacc = evaluate_one_epoch(device, model, loss_fn, val_loader, epoch, vocab)
 
         print(f"EPOCH {epoch} SUMMARY: train loss={trainloss} validation accuracy={valacc} validation loss={valloss} best acc={best_acc}")
@@ -167,9 +145,15 @@ def transformer_train(lr=0.001):
             )
 
         if valacc > best_acc:
+            epochs_without_improvement = 0
             best_acc = valacc
-            model_path = f'results/model_{timestamp}'
             torch.save(model.state_dict(), model_path)
+            best_epoch = epoch
+        else:
+            epochs_without_improvement +=1
+
+        if epochs_without_improvement >= patience:
+            break
 
         # if abs(valloss - pre_val_loss) < 0.001:
         #     nolow_epoch += 1
@@ -180,7 +164,10 @@ def transformer_train(lr=0.001):
         #     nolow_epoch =0
         # pre_val_loss = valloss
 
-
+    best_weights = torch.load(model_path, map_location=device, weights_only=True)
+    model.load_state_dict(best_weights)
+    model.eval()
+    print(f"best model: epoch={best_epoch} valacc={best_acc}")
 
 if __name__ == '__main__':
     # $log = "logs/train-$(Get-Date -Format 'yyyyMMdd-HHmmss').log"
