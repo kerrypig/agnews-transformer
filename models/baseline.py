@@ -4,7 +4,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.feature_extraction.text import TfidfVectorizer
 from data.agnews_tokenizer import tokenize
 
-from data.data import ds_train, ds_val, ds_test
+from data.data import getData
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.metrics import confusion_matrix
 
@@ -23,6 +23,8 @@ tfidf = TfidfVectorizer(tokenizer=token, max_features=50000, ngram_range=(1,2), 
 # TODO 从data.py里面读train test扔到这里来然后训练tfidf，然后做一个逻辑回归
 
 # 读training set，validation set, test set
+ds_train, ds_val, ds_test = getData()
+
 train_text = list(ds_train["text"])
 train_label = list(ds_train["label"])
 
