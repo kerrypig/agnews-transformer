@@ -53,11 +53,11 @@ def encode_text(text, vocab):
 # TODO @SHEN tokenID在另一个分支 data-inputs内实现，你来实现后提交pr合并到这个分支然后训练
 
 def collatc_fn(eachBatch, vocab):
-    print(eachBatch)
+    # print(eachBatch)
     ids = []
     labels = eachBatch["label"]
     for text in eachBatch["text"]:
-        print(text[:20])
+        # print(text[:20])
         token_ids = encode_text(text, vocab)
         ids.append(torch.LongTensor(token_ids))
 
