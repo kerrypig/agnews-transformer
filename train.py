@@ -17,6 +17,8 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import json
+from datetime import datetime
+
 
 
 def train_one_epoch(device, model, loss_fn, optimizer, loader, epoch, vocab):
@@ -71,7 +73,7 @@ def evaluate_one_epoch(device, model, loss_fn, valloader, epoch, vocab):
 
 
 
-def transformer_train(lr=0.001, train_seed=0):
+def transformer_train(lr=0.001, train_seed=2):
 
     ds_train, ds_val, ds_test = getData()
 
@@ -130,14 +132,16 @@ def transformer_train(lr=0.001, train_seed=0):
         )
 
     for epoch in range(EPOCHS):
-        print(f"-------- Current EPOCH: {epoch} --------")
 
+        print(f"-------- Current EPOCH: {epoch} --------")
+        start = datetime.now()
 
         model.train()
         trainloss, trainacc = train_one_epoch(device, model, loss_fn, optimizer, train_loader, epoch, vocab)
         valloss, valacc = evaluate_one_epoch(device, model, loss_fn, val_loader, epoch, vocab)
 
-        print(f"EPOCH {epoch} SUMMARY: train loss={trainloss} validation accuracy={valacc} validation loss={valloss} best acc={best_acc}")
+        duration = datetime.now() - start
+        print(f"EPOCH {epoch} SUMMARY: train loss={trainloss} validation accuracy={valacc} validation loss={valloss} best acc={best_acc}, duration={duration} seconds")
 
         with metrics_path.open("a", newline="", encoding="utf-8") as file:
             csv.writer(file).writerow(
