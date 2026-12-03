@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import json
 from datetime import datetime
-
+import argparse
 
 
 def train_one_epoch(device, model, loss_fn, optimizer, loader, epoch, vocab):
@@ -73,7 +73,7 @@ def evaluate_one_epoch(device, model, loss_fn, valloader, epoch, vocab):
 
 
 
-def transformer_train(lr=0.001, train_seed=2):
+def transformer_train(lr=0.001, train_seed=0):
 
     ds_train, ds_val, ds_test = getData()
 
@@ -172,8 +172,24 @@ def transformer_train(lr=0.001, train_seed=2):
     model.load_state_dict(best_weights)
     model.eval()
     print(f"best model: epoch={best_epoch} valacc={best_acc}")
+    print(f"Transformer run: {timestamp}")
 
 if __name__ == '__main__':
     # $log = "logs/train-$(Get-Date -Format 'yyyyMMdd-HHmmss').log"
     # python -u train.py 2>&1 | Tee-Object -FilePath $log
-    transformer_train()
+
+    parser = argparse.ArgumentParser(description="Train")
+
+    parser.add_argument("--model", required=True, help= "Select model from"+ " Transformer or Baseline")
+    # parser.add_argument("--seed", required=False, type=float, help="Training seed")
+    parser.add_argument("--seed", type=int, default=0, help="Transformer training seed")
+    args = parser.parse_args()
+
+    if args.model == "transformer":
+        transformer_train(train_seed=args.seed)
+    elif args.model == "baseline":
+        # raise NotImplementedError
+        from models.baseline import train_baseline
+        train_baseline()
+    else:
+        print("Invalid Model. Please use transformer or baseline")

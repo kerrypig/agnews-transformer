@@ -63,5 +63,15 @@ def test_transformer(timestamp):
         return avg_loss, acc
 
 if __name__ == "__main__":
-    test_transformer("")
+    # test_transformer("")
+    parser = argparse.ArgumentParser(description="Evaluate a saved model")
+    parser.add_argument("--model", required=True, choices=["transformer", "baseline"])
+    parser.add_argument("--run", required=True, help="Run ID printed after training")
+    args = parser.parse_args()
+    if args.model == "transformer":
+        loss, acc = test_transformer(args.run)
+        print(f"Test loss: {loss}, test accuracy: {acc}")
+    else:
+        from models.baseline import test_baseline
+        test_baseline(args.run)
 
