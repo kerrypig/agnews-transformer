@@ -180,7 +180,7 @@ if __name__ == '__main__':
 
     parser = argparse.ArgumentParser(description="Train")
 
-    parser.add_argument("--model", required=True, help= "Select model from"+ " Transformer or Baseline")
+    parser.add_argument("--model", required=True, choices=["transformer", "baseline"], help= "Select model from"+ " Transformer or Baseline")
     # parser.add_argument("--seed", required=False, type=float, help="Training seed")
     parser.add_argument("--seed", type=int, default=0, help="Transformer training seed")
     args = parser.parse_args()

@@ -66,12 +66,25 @@ if __name__ == "__main__":
     # test_transformer("")
     parser = argparse.ArgumentParser(description="Evaluate a saved model")
     parser.add_argument("--model", required=True, choices=["transformer", "baseline"])
-    parser.add_argument("--run", required=True, help="Run ID printed after training")
+    parser.add_argument("--timestamp", required=True, help="Timestamp printed after training")
     args = parser.parse_args()
     if args.model == "transformer":
-        loss, acc = test_transformer(args.run)
+        loss, acc = test_transformer(args.timestamp)
         print(f"Test loss: {loss}, test accuracy: {acc}")
-    else:
+    elif args.model == "baseline":
         from models.baseline import test_baseline
-        test_baseline(args.run)
+        test_baseline(args.timestamp)
+    else:
+        print("Invalid Model. Please use transformer or baseline")
 
+    # TODO
+    # 1. 训练集文本长度分布
+    # 2. Transformer 前向传播架构图
+    # 3. 最终 Transformer 训练曲线，固定seed=0,左边画 train_loss 和 val_loss，右边画 train_acc 和 val_acc，横轴都是 epoch
+    # 4. 混淆矩阵热力图,一张图左边baseline右边Transformer，transformer是三个取平均
+    # 列表：
+    # 列用 模型 / seed / Test Accuracy / Test Macro-F1 行数有三个transformer和一个baseline
+    # 如果要多一点可以上不同的c的baseline，不同lr和batch size的transformer之类的
+    # 超参数设置：
+    # transformer选择batchsize是因为硬件显存问题。lr是随便设置的，因为选择0.1的话模型训练效果不好就选择0.001了发现效果不错。
+    #
