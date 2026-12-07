@@ -6,7 +6,7 @@ import numpy as np
 from sklearn.metrics import confusion_matrix, accuracy_score, f1_score
 
 results = Path('results')
-figures = results / 'figures'
+figures = 'figures'
 classes = ['World', 'Sports', 'Business', 'Sci/Tech']
 runs = ['20261203_014253', '20261203_015213', '20261203_020103']
 
@@ -86,31 +86,8 @@ def plot_confusion():
     plt.close(fig)
 
 
-# 根据 transformer.py 的结构画图
-def plot_model():
-    layers = ['Input token IDs (B, T)', 'Embedding: 20,000 x 128',
-              'Sinusoidal PE + Dropout (0.1)',
-              'Encoder block x 2\n4-head self-attention + Add & Norm\nFFN (128 -> 512 -> 128) + Add & Norm',
-              'Masked Mean Pooling (B, 128)', 'Linear (128 -> 4)', 'Output logits (B, 4)']
-
-    fig, ax = plt.subplots(figsize=(5.5, 7))
-    ax.set(xlim=(0, 1), ylim=(-0.6, 6.6))
-    ax.axis('off')
-    for i, layer in enumerate(layers):
-        y = 6 - i
-        ax.text(0.5, y, layer, ha='center', va='center', fontsize=11,
-                bbox=dict(boxstyle='round,pad=0.5', facecolor='white', edgecolor='gray'))
-        if i < len(layers) - 1:
-            ax.annotate('', xy=(0.5, y - 0.72), xytext=(0.5, y - 0.28),
-                        arrowprops=dict(arrowstyle='->', color='gray'))
-    ax.set_title('Small Transformer Encoder')
-    fig.savefig(figures / 'transformer_architecture.png', dpi=300, bbox_inches='tight')
-    plt.close(fig)
-
-
 if __name__ == '__main__':
     figures.mkdir(parents=True, exist_ok=True)
     plot_training()
     plot_confusion()
-    plot_model()
     print('Figures saved to', figures)
