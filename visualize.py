@@ -6,7 +6,7 @@ import numpy as np
 from sklearn.metrics import confusion_matrix, accuracy_score, f1_score
 
 results = Path('results')
-figures = 'figures'
+figures = Path('figures')
 classes = ['World', 'Sports', 'Business', 'Sci/Tech']
 runs = ['20261203_014253', '20261203_015213', '20261203_020103']
 
