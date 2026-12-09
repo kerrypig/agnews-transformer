@@ -194,4 +194,4 @@ The final Transformer run IDs are `20261203_014253` (seed 0), `20261203_015213` 
 
 - **Kairui Zhu:** data preprocessing and stratified splitting, initial Transformer encoder, training and evaluation integration, repeated experiments.
 - **Qianhe Shen:** positional encoding and classifier forward pass, vocabulary and token ID encoding, data-loading fixes, training and early-stopping updates, visualization and result organization.
-- **Morrision Xu:** TF-IDF and logistic regression baseline, validation-based regularization selection, baseline evaluation and error analysis.
+- **Tianchen Xu:** TF-IDF and logistic regression baseline, validation-based regularization selection, baseline evaluation and error analysis.
